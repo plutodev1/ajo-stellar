@@ -30,7 +30,7 @@ const PASSPHRASE = Networks.TESTNET;
 const DECIMALS = 7;
 
 // Must match web/src/config.js.
-const WASM_HASH = "9f60db088f363d06163ed823bcbd14eb411b23d090fdfccbacf3793b91f0e3b3";
+const WASM_HASH = "aa2fa4bd97698d1c9ede9dbced55117f8ae06592b8f172786e36586c8f762749";
 const TOKEN = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
 const hexToBytes = (hex) =>
@@ -121,15 +121,22 @@ await send(
   "initialize",
 );
 
-// The admin joins, so the circle is not an empty room.
-await send(
-  admin,
-  new Contract(contractId).call(
-    "join",
-    nativeToScVal(admin.publicKey(), { type: "address" }),
-  ),
-  "admin joins",
-);
+// The admin deliberately does NOT join.
+//
+// A demo circle whose admin is a throwaway key is a trap: that member can never
+// contribute, so the circle stalls the moment it starts. Leaving every place free
+// means one person with two wallet accounts can play both members and take the
+// circle all the way through join, start, pay and payout.
+if (process.argv.includes("--admin-joins")) {
+  await send(
+    admin,
+    new Contract(contractId).call(
+      "join",
+      nativeToScVal(admin.publicKey(), { type: "address" }),
+    ),
+    "admin joins",
+  );
+}
 
 console.log(`\n  contract     ${contractId}`);
 console.log(`  open at      #c=${contractId}`);

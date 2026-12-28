@@ -1,71 +1,71 @@
 {
   "network": "testnet",
-  "contractId": "CCUZX4W52KA7UX47DK4PYWVW4IKCM46LVVUGS77F42OXKNAOX3MA3SVX",
+  "contractId": "CD5NHGBIBZWIIJFW2QWWYQQIF77LDEXMXRXVOSV6UXLHCLE6H6MP6K2Y",
   "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-  "admin": "GDAROBMY4LF5EUZW2NCOPDVCH23XOKQAN3CWMZO5QYZVSCTLTCLVW6R4",
+  "admin": "GD6O7ZPMJAFIPI5QYO3MC3LFLEEH7Y5X6OX2ZHX5XCUGZYDS4A5LON74",
   "members": {
-    "ada": "GA56I7RK6QQKPUS7F4V6PQUNUUEXUSLTYT5SSSMRW6OCNQYAOHFBVSUY",
-    "bola": "GCIVSG2ZHIBWYC6HBQYTAYSKOT3FMBEJDFQ4WG5KNYNCUJ6YPDWBI735",
-    "chidi": "GBATHN2UAXERYAKI6ZCD2JPFLFJE5DXAQUJKJN344O2BXNWNUFTMX5EA"
+    "ada": "GD6O2EKZDZAIVIBFKFC6UJ5YWGZCCDDXO6OPTYFDPVCYLGQHVZN7NGGN",
+    "bola": "GBNGVYOELPEVBYIAC65QOFIEZNLLWAH27UXDS7QEQEMOEJRJ6W37G3SU",
+    "chidi": "GCRLG52KZGNPS2BBHGYDSIEKSXPSHQEOHWPGKMAZ3YMV3Y6HAZGL7LHN"
   },
   "contribution": "1000000000",
   "steps": [
     {
       "label": "upload wasm",
-      "hash": "ea5f0cdc1c5d378ee36898a3a9181a4924cf7b6b09dead57d0192e7e8d1cf588"
+      "hash": "0c6298f8bc9aaa059f84b641afdfc937f98e3c67acafe39329748c2cacf63ab9"
     },
     {
       "label": "deploy",
-      "hash": "a363d36e12f28fa2c53fb141f93f6ef509ca8606ee3df3c1ee9b72a42cd176ea"
+      "hash": "5edad5b8f34635c0bb2188a01e89be0350626fdafe6b131b87aa3873f180ac2a"
     },
     {
       "label": "initialize",
-      "hash": "933440b2883f56c6c325339e09195d2f32b84485fe8edb9820c148e3aec40797"
+      "hash": "b9d250f9b9366077d48502efb74307e93cb784b5a8f6ca8df9649ee3222f9ff8"
     },
     {
       "label": "join",
-      "hash": "65a82ebdd66143cca1c5a796fba63daf4f5268dc81d6a56a5b6e13e1795b75f1"
+      "hash": "ee48278875b6dbdc5f404dd2f39cacd0b7ca1ded6eddd54622133cf8fb69c325"
     },
     {
       "label": "join",
-      "hash": "f51d2b6b48b3dc072c3c53404092dfc15b24638f6595668b3aa22c1a94c9c249"
+      "hash": "c9b59a3c397917d1d49e959396455801963e069828a21014ba550329cce07a87"
     },
     {
       "label": "join",
-      "hash": "4b9df0d9b489334f8def9e09b1c3944a4768f7a2275614c06d534f73fe91e9e3"
+      "hash": "59e9b7a923768db137af38a3432ed935b00e0941bf0f861143dd78a31cfa5b8a"
     },
     {
       "label": "start",
-      "hash": "6033373c822ac85bf0e6f901d91e312ffa50cb082118fcc50e5fda51f03182af"
+      "hash": "3c06ebb8840a77e268d0188b4170d3f34d3484fa6fefca56e223c38f4ddf3633"
     },
     {
       "label": "contribute",
-      "hash": "56a0cd198328f581a898d085d624ec0d925d2ae31c7462a45cae3da9ca83edb9"
+      "hash": "ba17d9850531d7ab8e8841a5e8501548df0ae51fcd08cb9870a16d1a67174f8d"
     },
     {
       "label": "contribute",
-      "hash": "e73ed13e0a6830330c603db594bfd9c0d3a8a0705ad55b2c0cebdb1b5aea1e4c"
+      "hash": "69f92a3cd577e7793bd0e30ddb89aad69c8fba1987a540f53cec9d23d2c39391"
     },
     {
       "label": "contribute",
-      "hash": "626cd168612ef5f62c06b084b64b13f52e8fa5f1b041ee660a41934e33021fe1"
+      "hash": "7a8cfb5012a53fc827f703fcb20a046b01c164f5a519cec400d4aa07c663ab4c"
     },
     {
       "label": "payout",
-      "hash": "86c91f27a87014aaa4ac4952e4d38951e8aa0e46aaefaacfbaa8f6cb1a39429e"
+      "hash": "35ba22519fffdcff6346a41a7b71cfcf1fa4c42831694d483199cced14ab6b82"
     },
     {
       "label": "say",
-      "hash": "7f7e1cbb70d664e6d91ca6ee78c6186a5d4fbb18b0b012cc232f14b7d143de4a"
+      "hash": "49db1c1bb4d4a69986090fae2f387f99a04420fcb1d5d9f5175ad0a7e0a46a88"
     },
     {
       "label": "say",
-      "hash": "6ded1de5143be8bf325ecf78204579c49f76e02c5f716aa9774b8ce1516dff47"
+      "hash": "573a3fad59d603cb9aad2efdcc47011a669290ab990eb0e230173286ec14795c"
     },
     {
       "label": "say",
-      "hash": "5f9b387104eb76e92bdd8e3b8c3079890f73e8f91cc1e6d026d822d93815d82f"
+      "hash": "4fedbbaa8dc159472f08c8056842a1e07c9cf61c5f08a47540bbb9dca8bcdf5f"
     }
   ],
-  "deployedAt": "2026-12-28T12:17:47.828Z"
+  "deployedAt": "2026-12-28T22:25:52.166Z"
 }

@@ -1,8 +1,11 @@
 import {
   Address,
+  Asset,
   BASE_FEE,
   Contract,
+  Memo,
   Operation,
+  StrKey,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -147,6 +150,78 @@ export async function createCircle({ name, contribution, maxMembers }) {
   );
 
   return contractId;
+}
+
+// --- paying people, and paying for things ----------------------------------
+
+export const isStellarAddress = (s) => {
+  try {
+    return StrKey.isValidEd25519PublicKey(String(s).trim());
+  } catch {
+    return false;
+  }
+};
+
+/// Send XLM to another Stellar account.
+///
+/// A plain payment, not a contract call — so no simulation and no footprint, and
+/// deliberately not routed through `send()`, which prepares transactions for
+/// Soroban. `memo` rides along as the human reference (a meter number, a phone
+/// number) and is as permanent and public as the payment itself.
+export async function sendXlm({ to, amount, memo }) {
+  const destination = String(to).trim();
+  if (!isStellarAddress(destination)) {
+    throw new Error("That does not look like a Stellar address. They start with G and are 56 characters.");
+  }
+  if (!(Number(amount) > 0)) throw new Error("Enter an amount greater than zero.");
+
+  const caller = await connect();
+  if (destination === caller) throw new Error("That is your own address.");
+
+  const source = await server.getAccount(caller);
+  const builder = new TransactionBuilder(source, {
+    fee: (BigInt(BASE_FEE) * 100n).toString(),
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(
+      Operation.payment({
+        destination,
+        asset: Asset.native(),
+        amount: Number(amount).toFixed(7),
+      }),
+    )
+    .setTimeout(90);
+
+  // Memos are 28 bytes, not 28 characters — a long reference silently breaks
+  // the build otherwise.
+  if (memo) {
+    const trimmed = String(memo).slice(0, 28);
+    builder.addMemo(Memo.text(trimmed));
+  }
+
+  const built = builder.build();
+  const { signedTxXdr, error } = await signTransaction(built.toXDR(), {
+    networkPassphrase: NETWORK_PASSPHRASE,
+    address: caller,
+  });
+  if (error) throw new Error(readableError(error.message ?? String(error)));
+
+  const sent = await server.sendTransaction(
+    TransactionBuilder.fromXDR(signedTxXdr, NETWORK_PASSPHRASE),
+  );
+  if (sent.status === "ERROR") {
+    throw new Error(readableError(JSON.stringify(sent.errorResult)));
+  }
+
+  let result = await server.getTransaction(sent.hash);
+  const deadline = Date.now() + 60_000;
+  while (result.status === "NOT_FOUND" && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 1200));
+    result = await server.getTransaction(sent.hash);
+  }
+  if (result.status !== "SUCCESS") throw new Error(readableError(result.status));
+
+  return { hash: sent.hash };
 }
 
 // --- chat ------------------------------------------------------------------

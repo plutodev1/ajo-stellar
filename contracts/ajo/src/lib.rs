@@ -224,18 +224,27 @@ impl AjoCircle {
         Ok(position)
     }
 
-    /// Freeze membership and open round 1. Admin only.
+    /// Freeze membership and open round 1.
     ///
     /// A circle can start before it is full — a group of six that agreed on eight
-    /// should not be stuck waiting on two people who never showed up.
+    /// should not be stuck waiting on two people who never showed up. That is a
+    /// judgement call, so only the admin may do it.
+    ///
+    /// Starting a circle that is already **full** is not a judgement call: every
+    /// place is taken, the order is settled, and there is nothing left to decide.
+    /// So anyone may do that — otherwise a circle whose admin goes quiet strands
+    /// its members, all signed up and none able to begin.
     pub fn start(env: Env) -> Result<(), Error> {
         let mut circle = Self::load(&env)?;
-        circle.admin.require_auth();
         if circle.state != State::Open {
             return Err(Error::NotOpen);
         }
-        if Self::members_raw(&env).len() < 2 {
+        let members = Self::members_raw(&env);
+        if members.len() < 2 {
             return Err(Error::TooFewMembers);
+        }
+        if members.len() < circle.max_members {
+            circle.admin.require_auth();
         }
 
         circle.state = State::Active;

@@ -1,17 +1,25 @@
 import "./style.css";
+import QRCode from "qrcode";
 import {
   addr,
-  balanceOf,
   connectedAddress,
   createCircle,
   invoke,
-  isCircle,
+  isStellarAddress,
   readMessages,
+  sendXlm,
   str,
   u32,
   view,
 } from "./stellar.js";
-import { ASSET_CODE, DECIMALS, DEMO_CIRCLE, EXPLORER, OPEN_CIRCLE } from "./config.js";
+import {
+  ASSET_CODE,
+  BILLERS,
+  DECIMALS,
+  DEMO_CIRCLE,
+  EXPLORER,
+  OPEN_CIRCLE,
+} from "./config.js";
 
 const app = document.querySelector("#app");
 
@@ -54,9 +62,14 @@ function rememberCircle(id) {
 function route() {
   const hash = location.hash.replace(/^#/, "");
   if (hash === "new") return { view: "new" };
+  if (hash === "spend") return { view: "spend" };
   const match = hash.match(/^c=([A-Z0-9]+)$/);
   return { view: "circle", id: match ? match[1] : DEMO_CIRCLE };
 }
+
+/// The link to share for a circle — absolute, so it survives being pasted
+/// anywhere, and correct under the repo-name base path on GitHub Pages.
+const circleLink = (id) => `${location.origin}${location.pathname}#c=${id}`;
 
 const go = (hash) => {
   location.hash = hash;
@@ -65,12 +78,6 @@ const go = (hash) => {
 window.addEventListener("hashchange", () => render());
 
 // --- top level -------------------------------------------------------------
-
-async function render() {
-  const r = route();
-  if (r.view === "new") return renderNew();
-  return renderCircle(r.id);
-}
 
 function chrome(inner, { id } = {}) {
   const mine = myCircles();
@@ -91,11 +98,19 @@ function chrome(inner, { id } = {}) {
                </select>`
             : ""
         }
+        <a class="btn-link" href="#spend">Send &amp; pay</a>
         <a class="btn-link" href="#new">Start a circle</a>
       </div>
     </nav>
     ${inner}
   `;
+}
+
+async function render() {
+  const r = route();
+  if (r.view === "new") return renderNew();
+  if (r.view === "spend") return renderSpend();
+  return renderCircle(r.id);
 }
 
 function wire() {
@@ -105,6 +120,18 @@ function wire() {
 
   const sw = app.querySelector("#switch");
   if (sw) sw.addEventListener("change", () => go(`c=${sw.value}`));
+
+  const qr = app.querySelector("#qr");
+  if (qr) {
+    const link = app.querySelector("#link")?.value;
+    // A failed QR must not take the page with it — the link is still copyable.
+    QRCode.toCanvas(qr, link, { width: 150, margin: 1 }).catch(() => {
+      qr.replaceWith(Object.assign(document.createElement("p"), {
+        className: "fine",
+        textContent: "QR unavailable — use the link.",
+      }));
+    });
+  }
 
   const say = app.querySelector("#say");
   if (say) {
@@ -237,6 +264,8 @@ function paint(contractId, circle, members, paid, messages) {
 
     <p class="status-line" id="msg"></p>
 
+    ${sharePanel(contractId, state, members, circle)}
+
     ${chatPanel(messages, members, paid, state, isMember)}
 
     <footer>
@@ -281,6 +310,43 @@ function onlooker(state, isMember, members, circle) {
     </div>`;
   }
   return "";
+}
+
+/// Inviting people.
+///
+/// There is no on-chain directory of circles, so the link *is* the invitation —
+/// which makes sharing it the only way anyone else can find this circle. The QR
+/// matters more than it looks: the people most likely to be in an ajo are on
+/// phones, in a room together, and a camera beats typing a 56-character address.
+function sharePanel(contractId, state, members, circle) {
+  const link = circleLink(contractId);
+  const placesLeft = circle.max_members - members.length;
+
+  return `
+    <section class="share">
+      <div class="book-head">
+        <h2>Invite people</h2>
+        ${
+          state === "Open"
+            ? `<p class="turn">${placesLeft} ${placesLeft === 1 ? "place" : "places"} still free</p>`
+            : `<p class="turn">Membership is closed, but anyone can watch</p>`
+        }
+      </div>
+
+      <div class="share-body">
+        <div class="qr"><canvas id="qr" width="150" height="150"></canvas></div>
+        <div class="share-link">
+          <input id="link" type="text" readonly value="${link}" />
+          <button data-act="copy" class="primary">Copy link</button>
+          <p class="fine">
+            Point a phone camera at the code, or send the link. Whoever opens it
+            sees this circle — and if there are places free and they have a wallet,
+            they can join it.
+          </p>
+        </div>
+      </div>
+    </section>
+  `;
 }
 
 /// The circle's own channel.
@@ -390,6 +456,92 @@ function renderNew() {
   wire();
 }
 
+// --- sending, and spending -------------------------------------------------
+
+/// What the pot is *for*.
+///
+/// Collecting an ajo payout is not the end of the story — the whole reason to
+/// want the early slot is that there is something you need to pay for. So the
+/// app can send XLM onward, and can settle a "bill" to a named account with your
+/// reference attached.
+///
+/// The bill part is a demonstration and is labelled as one everywhere it appears:
+/// the payment and the memo are real and verifiable, the biller is a testnet
+/// account I made, and no airtime reaches anybody's phone. See config.js.
+function renderSpend() {
+  app.innerHTML = chrome(`
+    <header>
+      <p class="eyebrow">A savings circle on Stellar</p>
+      <h1>Send &amp; pay</h1>
+      <p class="sub">
+        A pot is for spending. Send XLM to someone, or settle a bill with a
+        reference attached.
+      </p>
+    </header>
+
+    <section class="form">
+      <h2>Send XLM</h2>
+      <label>
+        <span>To which address?</span>
+        <input id="s-to" type="text" placeholder="G…" spellcheck="false" />
+        <small>A Stellar address — starts with G, 56 characters.</small>
+      </label>
+      <label>
+        <span>How much?</span>
+        <input id="s-amount" type="number" min="0.0000001" step="0.5" value="5" />
+        <small>${ASSET_CODE}, on testnet.</small>
+      </label>
+      <label>
+        <span>Reference <em>(optional)</em></span>
+        <input id="s-memo" type="text" maxlength="28" placeholder="December dues" />
+        <small>Rides along with the payment, publicly and permanently. 28 characters.</small>
+      </label>
+      <button data-act="send" class="primary">Send</button>
+      <p class="status-line" id="msg"></p>
+    </section>
+
+    <section class="form bills">
+      <h2>Pay a bill</h2>
+
+      <div class="notice warn">
+        <p><strong>Read this first — these billers are not real.</strong> They are
+        ordinary testnet accounts I created. Paying one sends a genuine testnet XLM
+        payment with your reference in the memo, and you can check it on the
+        explorer. What does <em>not</em> happen is airtime arriving on a phone.</p>
+        <p>It is here because settlement is the half of a bill payment a blockchain
+        can actually do, and because that is what an ajo pot gets spent on. The
+        other half needs a provider, and there isn't one.</p>
+      </div>
+
+      <label>
+        <span>What are you paying?</span>
+        <select id="b-biller">
+          ${BILLERS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}
+        </select>
+      </label>
+      <label>
+        <span id="b-hint-label">${BILLERS[0].hint}</span>
+        <input id="b-ref" type="text" maxlength="28" placeholder="08012345678" />
+      </label>
+      <label>
+        <span>How much?</span>
+        <input id="b-amount" type="number" min="0.0000001" step="0.5" value="2" />
+        <small>${ASSET_CODE}, on testnet.</small>
+      </label>
+      <button data-act="paybill" class="primary">Pay</button>
+      <p class="status-line" id="bill-msg"></p>
+    </section>
+  `);
+  wire();
+
+  const sel = app.querySelector("#b-biller");
+  sel?.addEventListener("change", () => {
+    const b = BILLERS.find((x) => x.id === sel.value);
+    const label = app.querySelector("#b-hint-label");
+    if (b && label) label.textContent = b.hint;
+  });
+}
+
 // --- actions ---------------------------------------------------------------
 
 const ACTIONS = {
@@ -422,6 +574,51 @@ const ACTIONS = {
       return res;
     },
   },
+  copy: {
+    busy: "",
+    reload: false,
+    run: async () => {
+      const input = document.querySelector("#link");
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch {
+        // Clipboard access can be refused; selecting the text still lets them copy.
+        input.select();
+        throw new Error("Couldn't copy automatically — the link is selected, press Ctrl+C.");
+      }
+      const btn = document.querySelector('button[data-act="copy"]');
+      if (btn) {
+        btn.textContent = "Copied ✓";
+        setTimeout(() => (btn.textContent = "Copy link"), 2000);
+      }
+      return null;
+    },
+  },
+  send: {
+    busy: "Signing the payment…",
+    reload: false,
+    run: () =>
+      sendXlm({
+        to: document.querySelector("#s-to").value,
+        amount: document.querySelector("#s-amount").value,
+        memo: document.querySelector("#s-memo").value.trim(),
+      }),
+  },
+  paybill: {
+    busy: "Signing the payment…",
+    reload: false,
+    msgId: "bill-msg",
+    run: () => {
+      const biller = BILLERS.find((b) => b.id === document.querySelector("#b-biller").value);
+      const ref = document.querySelector("#b-ref").value.trim();
+      if (!ref) throw new Error(`Enter the ${biller.hint.toLowerCase()}.`);
+      return sendXlm({
+        to: biller.account,
+        amount: document.querySelector("#b-amount").value,
+        memo: `${biller.id}:${ref}`,
+      });
+    },
+  },
   create: {
     busy: "Creating your circle — two signatures…",
     reload: false,
@@ -451,8 +648,8 @@ const ACTIONS = {
 const circleId = () => route().id ?? DEMO_CIRCLE;
 
 async function act(name, button) {
-  const msg = document.querySelector("#msg");
   const action = ACTIONS[name];
+  const msg = document.querySelector(`#${action.msgId ?? "msg"}`);
   button.disabled = true;
   if (msg) {
     msg.className = "status-line working";
@@ -465,7 +662,12 @@ async function act(name, button) {
       msg.className = "status-line ok";
       msg.innerHTML = `Done. <a href="${EXPLORER}/tx/${res.hash}" target="_blank" rel="noreferrer">View the transaction ↗</a>`;
     }
-    if (action.reload !== false && name !== "connect") await render();
+    if (action.reload !== false && name !== "connect") {
+      await render();
+    } else {
+      // No redraw is coming, so this button has to be given back.
+      button.disabled = false;
+    }
   } catch (e) {
     if (msg) {
       msg.className = "status-line bad";

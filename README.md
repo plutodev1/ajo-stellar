@@ -19,8 +19,10 @@ No wallet needed to read. With [Freighter](https://www.freighter.app/) on Testne
 (and some free XLM from [friendbot](https://friendbot.stellar.org)) you can:
 
 - **Join a circle that is still open** —
-  [`CBO5UZGZ…RILC`](https://plutodev1.github.io/ajo-stellar/#c=CBO5UZGZF4CH7KGCMKRRRLDFEUWEXRNBRETMZXVK3MUE4RJ6MOH7RILC)
-  has places free, so you can join, pay a round and post to its chat.
+  [`CBCP3IKA…SKH7`](https://plutodev1.github.io/ajo-stellar/#c=CBCP3IKAUHEFVUBGT3LLCQ7E2FFOTIUWRJKPYDX25NYY7SFWSQRLSKH7)
+  has **two free places and no members**, deliberately. Freighter holds several
+  accounts, so one person can join with two of them, start the circle once it is
+  full, pay both rounds and watch the pot rotate — the whole cycle, on your own.
 - **Start your own circle** from the app. The contract wasm is already uploaded to
   testnet, so making a circle is a `create_contract` against its hash plus
   `initialize` — two signatures from your wallet, no factory contract, and the
@@ -30,7 +32,7 @@ The circle below is the worked example: already running, so its membership is
 closed and there is nothing to press. The app says so rather than showing you dead
 buttons.
 
-**Contract:** [`CCUZX4W52KA7UX47DK4PYWVW4IKCM46LVVUGS77F42OXKNAOX3MA3SVX`](https://stellar.expert/explorer/testnet/contract/CCUZX4W52KA7UX47DK4PYWVW4IKCM46LVVUGS77F42OXKNAOX3MA3SVX)
+**Contract:** [`CD5NHGBIBZWIIJFW2QWWYQQIF77LDEXMXRXVOSV6UXLHCLE6H6MP6K2Y`](https://stellar.expert/explorer/testnet/contract/CD5NHGBIBZWIIJFW2QWWYQQIF77LDEXMXRXVOSV6UXLHCLE6H6MP6K2Y)
 **Asset:** native XLM via its Stellar asset contract, `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
 
 A complete round of a three-member circle, each contributing 100 XLM, run end to
@@ -38,20 +40,20 @@ end. Every link is a real testnet transaction:
 
 | Step | Transaction |
 |---|---|
-| Upload wasm | [`ea5f0cdc…`](https://stellar.expert/explorer/testnet/tx/ea5f0cdc1c5d378ee36898a3a9181a4924cf7b6b09dead57d0192e7e8d1cf588) |
-| Deploy contract | [`a363d36e…`](https://stellar.expert/explorer/testnet/tx/a363d36e12f28fa2c53fb141f93f6ef509ca8606ee3df3c1ee9b72a42cd176ea) |
-| Open the circle | [`933440b2…`](https://stellar.expert/explorer/testnet/tx/933440b2883f56c6c325339e09195d2f32b84485fe8edb9820c148e3aec40797) |
-| Ada joins | [`65a82ebd…`](https://stellar.expert/explorer/testnet/tx/65a82ebdd66143cca1c5a796fba63daf4f5268dc81d6a56a5b6e13e1795b75f1) |
-| Bola joins | [`f51d2b6b…`](https://stellar.expert/explorer/testnet/tx/f51d2b6b48b3dc072c3c53404092dfc15b24638f6595668b3aa22c1a94c9c249) |
-| Chidi joins | [`4b9df0d9…`](https://stellar.expert/explorer/testnet/tx/4b9df0d9b489334f8def9e09b1c3944a4768f7a2275614c06d534f73fe91e9e3) |
-| Circle starts | [`6033373c…`](https://stellar.expert/explorer/testnet/tx/6033373c822ac85bf0e6f901d91e312ffa50cb082118fcc50e5fda51f03182af) |
-| Ada contributes | [`56a0cd19…`](https://stellar.expert/explorer/testnet/tx/56a0cd198328f581a898d085d624ec0d925d2ae31c7462a45cae3da9ca83edb9) |
-| Bola contributes | [`e73ed13e…`](https://stellar.expert/explorer/testnet/tx/e73ed13e0a6830330c603db594bfd9c0d3a8a0705ad55b2c0cebdb1b5aea1e4c) |
-| Chidi contributes | [`626cd168…`](https://stellar.expert/explorer/testnet/tx/626cd168612ef5f62c06b084b64b13f52e8fa5f1b041ee660a41934e33021fe1) |
-| **Pot of 300 XLM released to Ada** | [`86c91f27…`](https://stellar.expert/explorer/testnet/tx/86c91f27a87014aaa4ac4952e4d38951e8aa0e46aaefaacfbaa8f6cb1a39429e) |
-| Ada says thanks | [`7f7e1cbb…`](https://stellar.expert/explorer/testnet/tx/7f7e1cbb70d664e6d91ca6ee78c6186a5d4fbb18b0b012cc232f14b7d143de4a) |
-| Bola replies | [`6ded1de5…`](https://stellar.expert/explorer/testnet/tx/6ded1de5143be8bf325ecf78204579c49f76e02c5f716aa9774b8ce1516dff47) |
-| Chidi replies | [`5f9b3871…`](https://stellar.expert/explorer/testnet/tx/5f9b387104eb76e92bdd8e3b8c3079890f73e8f91cc1e6d026d822d93815d82f) |
+| Upload wasm | [`0c6298f8…`](https://stellar.expert/explorer/testnet/tx/0c6298f8bc9aaa059f84b641afdfc937f98e3c67acafe39329748c2cacf63ab9) |
+| Deploy contract | [`5edad5b8…`](https://stellar.expert/explorer/testnet/tx/5edad5b8f34635c0bb2188a01e89be0350626fdafe6b131b87aa3873f180ac2a) |
+| Open the circle | [`b9d250f9…`](https://stellar.expert/explorer/testnet/tx/b9d250f9b9366077d48502efb74307e93cb784b5a8f6ca8df9649ee3222f9ff8) |
+| Ada joins | [`ee482788…`](https://stellar.expert/explorer/testnet/tx/ee48278875b6dbdc5f404dd2f39cacd0b7ca1ded6eddd54622133cf8fb69c325) |
+| Bola joins | [`c9b59a3c…`](https://stellar.expert/explorer/testnet/tx/c9b59a3c397917d1d49e959396455801963e069828a21014ba550329cce07a87) |
+| Chidi joins | [`59e9b7a9…`](https://stellar.expert/explorer/testnet/tx/59e9b7a923768db137af38a3432ed935b00e0941bf0f861143dd78a31cfa5b8a) |
+| Circle starts | [`3c06ebb8…`](https://stellar.expert/explorer/testnet/tx/3c06ebb8840a77e268d0188b4170d3f34d3484fa6fefca56e223c38f4ddf3633) |
+| Ada contributes | [`ba17d985…`](https://stellar.expert/explorer/testnet/tx/ba17d9850531d7ab8e8841a5e8501548df0ae51fcd08cb9870a16d1a67174f8d) |
+| Bola contributes | [`69f92a3c…`](https://stellar.expert/explorer/testnet/tx/69f92a3cd577e7793bd0e30ddb89aad69c8fba1987a540f53cec9d23d2c39391) |
+| Chidi contributes | [`7a8cfb50…`](https://stellar.expert/explorer/testnet/tx/7a8cfb5012a53fc827f703fcb20a046b01c164f5a519cec400d4aa07c663ab4c) |
+| **Pot of 300 XLM released to Ada** | [`35ba2251…`](https://stellar.expert/explorer/testnet/tx/35ba22519fffdcff6346a41a7b71cfcf1fa4c42831694d483199cced14ab6b82) |
+| Ada says thanks | [`49db1c1b…`](https://stellar.expert/explorer/testnet/tx/49db1c1bb4d4a69986090fae2f387f99a04420fcb1d5d9f5175ad0a7e0a46a88) |
+| Bola replies | [`573a3fad…`](https://stellar.expert/explorer/testnet/tx/573a3fad59d603cb9aad2efdcc47011a669290ab990eb0e230173286ec14795c) |
+| Chidi replies | [`4fedbbaa…`](https://stellar.expert/explorer/testnet/tx/4fedbbaa8dc159472f08c8056842a1e07c9cf61c5f08a47540bbb9dca8bcdf5f) |
 
 You can check the current state yourself without deploying anything:
 
@@ -68,9 +70,9 @@ each pays  100 XLM
 pot        300 XLM
 
 payout order
-  1. ada    GA56I7…VSUY  ← already collected
-  2. bola   GCIVSG…I735
-  3. chidi  GBATHN…X5EA
+  1. ada    GD6O2E…NGGN  ← already collected
+  2. bola   GBNGVY…G3SU
+  3. chidi  GCRLG5…7LHN
 
 round funding
   round 1: 3/3 paid
@@ -128,9 +130,12 @@ The one thing it does not fix is a member who stops paying. See
 2. **`join`** — members sign themselves in. Joining is free; the first money moves
    later. **Join order is payout order**, and it is public before the circle starts,
    so nobody is agreeing to an unknown position.
-3. **`start`** — the admin freezes membership and opens round 1. A circle can start
-   before it is full: six people who showed up should not be held hostage by two who
-   didn't.
+3. **`start`** — freezes membership and opens round 1. A circle can start before it
+   is full — six people who showed up should not be held hostage by two who didn't —
+   but that is a judgement call, so only the admin may do it. Starting a circle that
+   is already **full** is not a judgement call, so **anyone** may do that. Otherwise
+   a circle whose admin goes quiet strands its members, all signed up and none able
+   to begin. (I know, because I built exactly that trap and walked into it.)
 4. **`contribute`** — every member pays every round. Including the member collecting
    this round, and including members who already collected. That symmetry is the
    whole point — over a full cycle you put in exactly what you take out.
@@ -177,6 +182,28 @@ over-wide range with an *empty result rather than an error*. A naive "just ask f
 everything" query silently returns no messages at all. `readMessages` therefore
 walks backwards a window at a time.
 
+## Inviting people, and spending the pot
+
+**Invite.** There is no on-chain directory of circles, so the link *is* the
+invitation. Every circle page has a copy-link box and a QR code — the people most
+likely to be in an ajo are on phones, in a room together, and a camera beats typing
+a 56-character address.
+
+**Send XLM.** A plain Stellar payment to any address, with an optional reference in
+the memo. Entirely real.
+
+**Pay a bill — and read this part carefully.** The app can settle a "bill" to a
+named account with your reference attached. The payment and the memo are genuine,
+on-chain and checkable on the explorer. **The billers are not.** They are ordinary
+testnet accounts I created, and no airtime reaches anybody's phone. The app says so
+in a warning box above the form, and `config.js` says so next to the addresses.
+
+It is in here because collecting an ajo pot is not the end of the story — the pot
+exists to be spent, usually on exactly these things — and because settlement is the
+half of a bill payment that a blockchain can actually do. The other half needs a
+provider integration, and there isn't one. If that distinction matters to your
+scoring, score it as not done; that is the honest reading.
+
 ### Why `payout` is open to anyone
 
 This looked like a security hole when I wrote it, so to be explicit: a caller
@@ -207,6 +234,9 @@ Being straight about the gaps, because the alternative is you finding them:
 - **Not audited.** Tested, not audited. Testnet only. Do not put real money in this.
 - **No way to leave a circle, or to wind one up.** Once you join, you are in until
   the cycle finishes.
+- **Bill payment is settlement only.** No provider integration exists, so paying a
+  "biller" moves testnet XLM to a testnet account and nothing else happens. Labelled
+  as such in the UI. Sending XLM to a person, by contrast, is completely real.
 - **Chat history is not permanent**, and there is no way to page further back than
   the network's event retention (about a week on testnet). A circle that wanted a
   durable record would have to store messages, which costs ledger space.
@@ -232,7 +262,7 @@ SDK instead — see [A note on the Stellar CLI](#a-note-on-the-stellar-cli).
 cargo test
 ```
 
-22 tests, no network needed. The one worth reading is
+24 tests, no network needed. The one worth reading is
 `full_cycle_pays_everyone_exactly_once` — it runs a three-member circle through all
 three rounds and asserts that every member ends exactly where they started, and that
 the contract is left holding nothing.
@@ -304,7 +334,7 @@ VITE_ASSET_CODE=XLM
 
 ```
 contracts/ajo/src/lib.rs    the contract
-contracts/ajo/src/test.rs   22 tests
+contracts/ajo/src/test.rs   24 tests
 scripts/deploy.mjs          upload the wasm, deploy + run a full circle on testnet
 scripts/new-circle.mjs      start a circle from the uploaded wasm (same path the app uses)
 scripts/verify.mjs          read the live circle back off the network

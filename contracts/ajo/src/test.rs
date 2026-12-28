@@ -230,6 +230,41 @@ fn cannot_overfill_a_circle() {
 }
 
 #[test]
+fn anyone_can_start_a_full_circle() {
+    // A circle whose admin goes quiet must not strand its members. Once every
+    // place is taken there is nothing left to decide, so a member — or anyone —
+    // can begin it.
+    let f = Fixture::new(2);
+    let a = f.member();
+    f.member();
+
+    f.env.set_auths(&[]); // nobody's signature available, including the admin's
+    f.client.start();
+
+    assert_eq!(f.client.circle().state, State::Active);
+    assert_eq!(f.client.next_recipient(), a);
+}
+
+#[test]
+fn starting_early_is_still_the_admins_call() {
+    // Two of four showed up. Beginning without the other two is a judgement
+    // call, so it needs the admin.
+    let f = Fixture::new(4);
+    f.member();
+    f.member();
+
+    f.env.set_auths(&[]);
+    assert!(
+        f.client.try_start().is_err(),
+        "an unfull circle must not start without the admin"
+    );
+
+    f.env.mock_all_auths();
+    f.client.start();
+    assert_eq!(f.client.circle().state, State::Active);
+}
+
+#[test]
 fn a_circle_of_one_is_not_a_circle() {
     let f = Fixture::new(4);
     f.member();
