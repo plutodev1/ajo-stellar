@@ -8,7 +8,8 @@
     "build:contract": "STELLAR_CLI_VERSION=30.1.0 cargo build --release --target wasm32v1-none -p ajo",
     "test": "cargo test",
     "deploy": "node scripts/deploy.mjs",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "new-circle": "node scripts/new-circle.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

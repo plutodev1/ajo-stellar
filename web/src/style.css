@@ -35,8 +35,82 @@ body {
 #app {
   max-width: 44rem;
   margin: 0 auto;
-  padding: 3rem 1.25rem 4rem;
+  padding: 1.5rem 1.25rem 4rem;
 }
+
+/* --- top bar --- */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.brand {
+  font: 700 1.05rem/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.top-right { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+.top-right select {
+  font: 0.85rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 0.5rem 0.6rem;
+}
+
+.btn-link {
+  font: 600 0.85rem/1 ui-sans-serif, system-ui, sans-serif;
+  color: var(--accent);
+  text-decoration: none;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  padding: 0.52rem 0.75rem;
+}
+.btn-link:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* --- notice for onlookers --- */
+
+.notice {
+  margin-top: 1.5rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+.notice p { margin: 0 0 0.5rem; font-size: 0.93rem; }
+.notice p:last-child { margin-bottom: 0; }
+.notice a { color: var(--accent); }
+
+/* --- start a circle form --- */
+
+.form { margin-top: 2rem; display: grid; gap: 1.35rem; }
+
+.form label { display: grid; gap: 0.4rem; }
+.form label > span { font-weight: 600; font-size: 0.95rem; }
+
+.form input {
+  font: 1rem/1.4 inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  width: 100%;
+}
+.form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.form small { color: var(--muted); font-size: 0.82rem; }
+.form button { justify-self: start; }
+.form .fine { margin: 0; }
+.form .fine a { color: var(--accent); }
 
 .loading, .empty { color: var(--muted); font-style: italic; }
 

@@ -13,9 +13,22 @@ so the people in it can chase each other the way a real ajo does.
 
 ## Live on Stellar testnet
 
-**Try it:** **https://plutodev1.github.io/ajo-stellar/** — reads the live circle below.
-No wallet needed to read the book; you need [Freighter](https://www.freighter.app/)
-on Testnet to join, pay or post.
+**Try it:** **https://plutodev1.github.io/ajo-stellar/**
+
+No wallet needed to read. With [Freighter](https://www.freighter.app/) on Testnet
+(and some free XLM from [friendbot](https://friendbot.stellar.org)) you can:
+
+- **Join a circle that is still open** —
+  [`CBO5UZGZ…RILC`](https://plutodev1.github.io/ajo-stellar/#c=CBO5UZGZF4CH7KGCMKRRRLDFEUWEXRNBRETMZXVK3MUE4RJ6MOH7RILC)
+  has places free, so you can join, pay a round and post to its chat.
+- **Start your own circle** from the app. The contract wasm is already uploaded to
+  testnet, so making a circle is a `create_contract` against its hash plus
+  `initialize` — two signatures from your wallet, no factory contract, and the
+  circle belongs to you. Share the link and people can join it.
+
+The circle below is the worked example: already running, so its membership is
+closed and there is nothing to press. The app says so rather than showing you dead
+buttons.
 
 **Contract:** [`CCUZX4W52KA7UX47DK4PYWVW4IKCM46LVVUGS77F42OXKNAOX3MA3SVX`](https://stellar.expert/explorer/testnet/contract/CCUZX4W52KA7UX47DK4PYWVW4IKCM46LVVUGS77F42OXKNAOX3MA3SVX)
 **Asset:** native XLM via its Stellar asset contract, `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
@@ -128,6 +141,11 @@ The one thing it does not fix is a member who stops paying. See
 
 6. **`say`** — members talk to their circle. See [Circle chat](#circle-chat).
 
+Making a circle needs no factory contract. The wasm is uploaded once; after that
+anyone can `create_contract` against its hash and `initialize` their own instance,
+straight from their wallet. `npm run new-circle` does exactly what the app's
+"Start a circle" button does, which is how that path is tested without a browser.
+
 The circle closes itself after the last member collects.
 
 ## Circle chat
@@ -181,12 +199,14 @@ Being straight about the gaps, because the alternative is you finding them:
   remove — but it does mean a stalled circle is stuck.
 - **Payout order is join order, first come first served.** Real circles often
   auction or negotiate who goes early, since an early slot is worth more. Not modelled.
-- **One circle per deployment.** Each circle is its own contract instance. A factory
-  contract would be the obvious next step.
+- **No directory of circles.** Each circle is its own contract instance, created
+  straight from the uploaded wasm hash, and the app remembers the ones you made in
+  `localStorage`. There is no on-chain index, so the only way to share a circle is
+  to send its link. A registry contract is the obvious next step.
 - **Admin is a single address.** Fine for a community treasurer; not fine for a large group.
 - **Not audited.** Tested, not audited. Testnet only. Do not put real money in this.
-- **The web app covers members, not setup.** Creating a circle is done from the
-  command line (`npm run deploy`). The app lets members join, pay, and release.
+- **No way to leave a circle, or to wind one up.** Once you join, you are in until
+  the cycle finishes.
 - **Chat history is not permanent**, and there is no way to page further back than
   the network's event retention (about a week on testnet). A circle that wanted a
   durable record would have to store messages, which costs ledger space.
@@ -285,7 +305,8 @@ VITE_ASSET_CODE=XLM
 ```
 contracts/ajo/src/lib.rs    the contract
 contracts/ajo/src/test.rs   22 tests
-scripts/deploy.mjs          deploy + run a full circle on testnet
+scripts/deploy.mjs          upload the wasm, deploy + run a full circle on testnet
+scripts/new-circle.mjs      start a circle from the uploaded wasm (same path the app uses)
 scripts/verify.mjs          read the live circle back off the network
 web/                        member-facing app (vanilla JS + Vite)
 ```

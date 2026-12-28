@@ -1,10 +1,12 @@
 import {
+  Address,
   BASE_FEE,
   Contract,
+  Operation,
   TransactionBuilder,
   nativeToScVal,
-  scValToNative,
   rpc,
+  scValToNative,
 } from "@stellar/stellar-sdk";
 import {
   isConnected,
@@ -12,43 +14,157 @@ import {
   signTransaction,
 } from "@stellar/freighter-api";
 import {
-  CONTRACT_ID,
   NETWORK_PASSPHRASE,
-  RPC_URL,
   READ_ONLY_SOURCE,
+  RPC_URL,
+  TOKEN,
+  WASM_HASH,
 } from "./config.js";
 
 const server = new rpc.Server(RPC_URL);
-const contract = new Contract(CONTRACT_ID);
 
 export const addr = (a) => nativeToScVal(a, { type: "address" });
 export const u32 = (n) => nativeToScVal(n, { type: "u32" });
+export const i128 = (n) => nativeToScVal(BigInt(n), { type: "i128" });
 export const str = (s) => nativeToScVal(s, { type: "string" });
 
-/// soroban-rpc will not scan more than 10,000 ledgers in one `getEvents` call, and
-/// — the part that bites — it answers an over-wide range with an empty result
-/// rather than an error. Staying under the cap is therefore not an optimisation;
-/// it is the difference between reading the chat and silently showing none.
-const MAX_EVENT_SPAN = 9_500;
+const hexToBytes = (hex) =>
+  Uint8Array.from(hex.match(/.{1,2}/g).map((b) => parseInt(b, 16)));
 
-/// How far back to look in total. The node keeps about a week of events; there is
-/// no point asking for more than it has.
+// --- reading ---------------------------------------------------------------
+
+/// Read contract state by simulating a call. Nothing is signed or submitted.
+export async function view(contractId, method, ...args) {
+  const source = await server.getAccount(READ_ONLY_SOURCE);
+  const tx = new TransactionBuilder(source, {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(new Contract(contractId).call(method, ...args))
+    .setTimeout(30)
+    .build();
+
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(readableError(sim.error));
+  return scValToNative(sim.result.retval);
+}
+
+/// Does this contract id look like one of our circles?
+export async function isCircle(contractId) {
+  try {
+    await view(contractId, "circle");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// --- writing ---------------------------------------------------------------
+
+/// Build, sign with the wallet, submit, and wait for the result.
+async function send(caller, operation, timeoutSeconds = 60) {
+  const source = await server.getAccount(caller);
+  const built = new TransactionBuilder(source, {
+    fee: (BigInt(BASE_FEE) * 1000n).toString(),
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(operation)
+    .setTimeout(timeoutSeconds)
+    .build();
+
+  let prepared;
+  try {
+    prepared = await server.prepareTransaction(built);
+  } catch (e) {
+    throw new Error(readableError(e.message ?? String(e)));
+  }
+
+  const { signedTxXdr, error } = await signTransaction(prepared.toXDR(), {
+    networkPassphrase: NETWORK_PASSPHRASE,
+    address: caller,
+  });
+  if (error) throw new Error(readableError(error.message ?? String(error)));
+
+  const sent = await server.sendTransaction(
+    TransactionBuilder.fromXDR(signedTxXdr, NETWORK_PASSPHRASE),
+  );
+  if (sent.status === "ERROR") {
+    throw new Error(readableError(JSON.stringify(sent.errorResult)));
+  }
+
+  let result = await server.getTransaction(sent.hash);
+  const deadline = Date.now() + 60_000;
+  while (result.status === "NOT_FOUND" && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 1200));
+    result = await server.getTransaction(sent.hash);
+  }
+  if (result.status !== "SUCCESS") {
+    throw new Error(readableError(result.status));
+  }
+
+  return {
+    hash: sent.hash,
+    value: result.returnValue ? scValToNative(result.returnValue) : null,
+  };
+}
+
+export async function invoke(contractId, method, ...args) {
+  const caller = await connect();
+  return send(caller, new Contract(contractId).call(method, ...args));
+}
+
+/// Start a brand new circle.
+///
+/// The contract wasm is already on testnet, so this is a `create_contract`
+/// against its hash followed by `initialize` — two signatures from the person
+/// making the circle, and no factory contract in between. The circle belongs to
+/// whoever created it; this app never holds a key.
+export async function createCircle({ name, contribution, maxMembers }) {
+  const caller = await connect();
+
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const created = await send(
+    caller,
+    Operation.createCustomContract({
+      address: new Address(caller),
+      wasmHash: hexToBytes(WASM_HASH),
+      salt,
+    }),
+  );
+  const contractId = created.value;
+  if (!contractId) throw new Error("The circle was created but gave back no address.");
+
+  await send(
+    caller,
+    new Contract(contractId).call(
+      "initialize",
+      addr(caller),
+      addr(TOKEN),
+      str(name),
+      i128(contribution),
+      u32(maxMembers),
+    ),
+  );
+
+  return contractId;
+}
+
+// --- chat ------------------------------------------------------------------
+
+/// soroban-rpc will not scan more than 10,000 ledgers in one `getEvents` call,
+/// and — the part that bites — it answers an over-wide range with an empty
+/// result rather than an error. Staying under the cap is the difference between
+/// reading the chat and silently showing none.
+const MAX_EVENT_SPAN = 9_500;
 const MAX_WINDOWS = 16;
 
-/// Read circle chat.
-///
-/// Messages are contract events, not contract state — there is no `get_messages`
-/// to call, and nothing is stored on the ledger. The cost is that history only
-/// lasts as long as the network retains events (about a week on testnet), and that
-/// reading it means walking backwards a window at a time.
-export async function readMessages({ limit = 200 } = {}) {
+export async function readMessages(contractId, { limit = 200 } = {}) {
   const [{ sequence }, health] = await Promise.all([
     server.getLatestLedger(),
     server.getHealth().catch(() => null),
   ]);
   const oldest = Math.max(1, health?.oldestLedger ?? sequence - MAX_EVENT_SPAN);
 
-  // Build the ranges newest-first so the most recent chat arrives first.
   const ranges = [];
   for (let end = sequence; end > oldest && ranges.length < MAX_WINDOWS; end -= MAX_EVENT_SPAN) {
     ranges.push(Math.max(oldest, end - MAX_EVENT_SPAN));
@@ -62,9 +178,9 @@ export async function readMessages({ limit = 200 } = {}) {
           filters: [
             {
               type: "contract",
-              contractIds: [CONTRACT_ID],
+              contractIds: [contractId],
               // Topic 0 is the event name; topic 1 is the member who spoke.
-              topics: [[str_symbol("message"), "*"]],
+              topics: [[nativeToScVal("message", { type: "symbol" }).toXDR("base64"), "*"]],
             },
           ],
           limit,
@@ -84,10 +200,6 @@ export async function readMessages({ limit = 200 } = {}) {
     .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
 }
 
-function str_symbol(name) {
-  return nativeToScVal(name, { type: "symbol" }).toXDR("base64");
-}
-
 function decodeMessage(event) {
   try {
     const body = scValToNative(event.value) ?? {};
@@ -104,77 +216,13 @@ function decodeMessage(event) {
   }
 }
 
-/// Read contract state by simulating a call. Nothing is signed or submitted.
-export async function view(method, ...args) {
-  const source = await server.getAccount(READ_ONLY_SOURCE);
-  const tx = new TransactionBuilder(source, {
-    fee: BASE_FEE,
-    networkPassphrase: NETWORK_PASSPHRASE,
-  })
-    .addOperation(contract.call(method, ...args))
-    .setTimeout(30)
-    .build();
-
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) {
-    throw new Error(readableError(sim.error));
-  }
-  return scValToNative(sim.result.retval);
-}
-
-/// Build, sign with Freighter, submit, and wait for the result.
-export async function invoke(method, ...args) {
-  const caller = await connect();
-
-  const source = await server.getAccount(caller);
-  const built = new TransactionBuilder(source, {
-    fee: BASE_FEE,
-    networkPassphrase: NETWORK_PASSPHRASE,
-  })
-    .addOperation(contract.call(method, ...args))
-    .setTimeout(60)
-    .build();
-
-  // prepareTransaction simulates, then folds the resulting authorisation entries
-  // and resource footprint back into the transaction.
-  let prepared;
-  try {
-    prepared = await server.prepareTransaction(built);
-  } catch (e) {
-    throw new Error(readableError(e.message ?? String(e)));
-  }
-
-  const { signedTxXdr } = await signTransaction(prepared.toXDR(), {
-    networkPassphrase: NETWORK_PASSPHRASE,
-    address: caller,
-  });
-
-  const sent = await server.sendTransaction(
-    TransactionBuilder.fromXDR(signedTxXdr, NETWORK_PASSPHRASE),
-  );
-  if (sent.status === "ERROR") {
-    throw new Error(readableError(JSON.stringify(sent.errorResult)));
-  }
-
-  // Poll until the ledger closes on it.
-  let result = await server.getTransaction(sent.hash);
-  const deadline = Date.now() + 45_000;
-  while (result.status === "NOT_FOUND" && Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 1200));
-    result = await server.getTransaction(sent.hash);
-  }
-
-  if (result.status !== "SUCCESS") {
-    throw new Error(readableError(result.resultXdr?.toXDR?.("base64") ?? result.status));
-  }
-  return { hash: sent.hash, value: result.returnValue ? scValToNative(result.returnValue) : null };
-}
+// --- wallet ----------------------------------------------------------------
 
 export async function connect() {
   const { isConnected: has } = await isConnected();
   if (!has) {
     throw new Error(
-      "No Stellar wallet found. Install Freighter (freighter.app) and switch it to Testnet.",
+      "No Stellar wallet found. Install Freighter (freighter.app), switch it to Testnet, and reload.",
     );
   }
   const access = await requestAccess();
@@ -183,13 +231,10 @@ export async function connect() {
 }
 
 /// Best-effort "is a wallet already unlocked for us?" check, used on first paint.
-///
-/// This must never block the page. With no wallet extension installed there is
-/// nothing on the other end to answer, and the call can hang indefinitely rather
-/// than reject — so it races a timeout. Reading the book needs no wallet at all.
+/// With no wallet extension installed there is nothing to answer, and the call
+/// can hang rather than reject — so it races a timeout. Reading needs no wallet.
 export async function connectedAddress({ timeoutMs = 2500 } = {}) {
   const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs));
-
   const probe = (async () => {
     try {
       const { isConnected: has } = await isConnected();
@@ -200,12 +245,22 @@ export async function connectedAddress({ timeoutMs = 2500 } = {}) {
       return null;
     }
   })();
-
   return Promise.race([probe, timeout]);
 }
 
-/// Map the contract's numeric error codes back to the sentences in the README.
-/// Soroban surfaces these as `Error(Contract, #N)` inside a wall of XDR.
+/// What the connected wallet holds of the circle's asset.
+export async function balanceOf(who) {
+  try {
+    return await view(TOKEN, "balance", addr(who));
+  } catch {
+    return null;
+  }
+}
+
+// --- errors ----------------------------------------------------------------
+
+/// Map the contract's numeric error codes back to sentences. Soroban surfaces
+/// these as `Error(Contract, #N)` inside a wall of XDR.
 const CONTRACT_ERRORS = {
   1: "This circle has already been set up.",
   2: "This circle has not been set up yet.",
@@ -219,17 +274,21 @@ const CONTRACT_ERRORS = {
   10: "A circle needs at least two members.",
   11: "The contribution must be greater than zero.",
   12: "A circle must have between 2 and 20 places.",
+  13: "A message must say something, and stay under 280 characters.",
 };
 
 function readableError(raw) {
   const text = String(raw);
   const code = text.match(/Error\(Contract,\s*#(\d+)\)/);
   if (code && CONTRACT_ERRORS[code[1]]) return CONTRACT_ERRORS[code[1]];
-  if (/insufficient balance|balance is not sufficient/i.test(text)) {
-    return "Not enough balance in your wallet to pay this round.";
+  if (/insufficient balance|balance is not sufficient|#10\b/i.test(text)) {
+    return "Not enough testnet XLM in your wallet. Fund it at friendbot.stellar.org.";
   }
   if (/trustline|trust line/i.test(text)) {
     return "Your wallet does not hold this asset yet.";
+  }
+  if (/User declined|denied|rejected/i.test(text)) {
+    return "You cancelled the signature.";
   }
   return text;
 }
