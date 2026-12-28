@@ -13,6 +13,10 @@ so the people in it can chase each other the way a real ajo does.
 
 ## Live on Stellar testnet
 
+**Try it:** **https://plutodev1.github.io/ajo-stellar/** — reads the live circle below.
+No wallet needed to read the book; you need [Freighter](https://www.freighter.app/)
+on Testnet to join, pay or post.
+
 **Contract:** [`CCUZX4W52KA7UX47DK4PYWVW4IKCM46LVVUGS77F42OXKNAOX3MA3SVX`](https://stellar.expert/explorer/testnet/contract/CCUZX4W52KA7UX47DK4PYWVW4IKCM46LVVUGS77F42OXKNAOX3MA3SVX)
 **Asset:** native XLM via its Stellar asset contract, `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
 
@@ -253,6 +257,10 @@ same one `stellar contract build` would produce. If you have the CLI installed,
 (`scripts/deploy.mjs`), which means Node is the only other thing you need.
 
 ### Run the web app
+
+The deployed copy is at **https://plutodev1.github.io/ajo-stellar/** (built from
+`docs/`, which is `web/dist` committed so that what is deployed sits beside the
+source that produced it). To run it yourself:
 
 ```bash
 cd web
