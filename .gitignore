@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+.env
+.env.local
+*.wasm
+
+# Keep the deployment record — it is public keys and transaction hashes, and it is
+# how the README's claims can be checked.
+.stellar/*
+!.stellar/deployment.json

@@ -1,0 +1,59 @@
+{
+  "network": "testnet",
+  "contractId": "CBR6F3HFJD6DG6YV34H5NI7SJOL2AWIQSUPVT5M3RQ5X6Q2I6D3RXGZG",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "admin": "GBP2FHLVXZSZWQBMPUFGWBLLJBBESNHIMPGAVELSRUIBZIJ7CR26COFY",
+  "members": {
+    "ada": "GBVGFB6VHXV53MUDCW3MMJ2ZSO7ZOWZJJM5RLTMIHGPAM3RFVOZMTUSX",
+    "bola": "GCODDSINTYGEKIBEB7ZJIHOTU25MWQUHWZVJO2KSTQCYFKYLXLJGV7FS",
+    "chidi": "GA2KPUNYUQBL7B3T4ESUUBUCMDBY6TOQXIIFHPDYYPYXNA2EOCOYRR76"
+  },
+  "contribution": "1000000000",
+  "steps": [
+    {
+      "label": "upload wasm",
+      "hash": "3c98b113f689a75b61eab675b78a607e2b77a17700562506c3dff1db54416f65"
+    },
+    {
+      "label": "deploy",
+      "hash": "a7c5d722c2cac63384af45098609e373348cf9e7f081f6b04f5f9f138c02e540"
+    },
+    {
+      "label": "initialize",
+      "hash": "5036f54f8a478d7b05f22f4ccace4ac79a14df73a69d96274189bb4ffc1f12df"
+    },
+    {
+      "label": "join",
+      "hash": "f0a9be0630b8e3b3012499d0a202982e4c6966e58dad062ed3e2dbc0ff7da1a9"
+    },
+    {
+      "label": "join",
+      "hash": "a5ead5db9be291029a7d32168d8068a704b29b15975c08462d5d874af989730c"
+    },
+    {
+      "label": "join",
+      "hash": "e6d82303814c13b5fbf76606d5dd6083332b2fc8d9df8f6d8bb6d006c7de756d"
+    },
+    {
+      "label": "start",
+      "hash": "5b8b9ad6aaaf1ee375046ebc6355d4a11fd6d83e29e5b456ba1f62a9668a6c62"
+    },
+    {
+      "label": "contribute",
+      "hash": "e3f68849081393e85d87bcf34c5592dfa5796e06ba3ab31ffb6ec34d707f446f"
+    },
+    {
+      "label": "contribute",
+      "hash": "e037b86ac133f29b7d3bbad298d63aab961d28da0acd66216e34af5e8c99a22e"
+    },
+    {
+      "label": "contribute",
+      "hash": "9ebd7875d6d7a73469e111269dc2baf81bc2fc803e91e73b211efcf62283d729"
+    },
+    {
+      "label": "payout",
+      "hash": "01f978e94868e576212b3af391144e66613e89151ccef5447b0c0915483f9ac3"
+    }
+  ],
+  "deployedAt": "2026-12-28T11:48:22.236Z"
+}

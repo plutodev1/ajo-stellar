@@ -1,0 +1,17 @@
+{
+  "name": "ajo-stellar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A rotating savings circle (ajo) on Soroban",
+  "scripts": {
+    "build:contract": "STELLAR_CLI_VERSION=30.1.0 cargo build --release --target wasm32v1-none -p ajo",
+    "test": "cargo test",
+    "deploy": "node scripts/deploy.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "license": "MIT"
+}

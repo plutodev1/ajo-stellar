@@ -1,0 +1,148 @@
+:root {
+  --paper: #fbf7ef;
+  --ink: #23201b;
+  --muted: #6d665b;
+  --rule: #ded5c4;
+  --accent: #6d4aff;
+  --stamp: #2f7d4f;
+  --owing: #b0601f;
+  --bad: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16140f;
+    --ink: #ece6da;
+    --muted: #9b9386;
+    --rule: #332e25;
+    --accent: #9d86ff;
+    --stamp: #5bbd84;
+    --owing: #d9933f;
+    --bad: #f2776b;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 ui-serif, Georgia, "Times New Roman", serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+.loading, .empty { color: var(--muted); font-style: italic; }
+
+header { border-bottom: 2px solid var(--rule); padding-bottom: 1.25rem; }
+
+.eyebrow {
+  margin: 0;
+  font: 500 0.78rem/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+h1 { margin: 0.5rem 0 0.4rem; font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.15; }
+h2 { margin: 0; font-size: 1.1rem; }
+
+.sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.sub strong { color: var(--ink); }
+
+.pill {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  margin-right: 0.4rem;
+  border-radius: 999px;
+  font: 600 0.72rem/1.5 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+.pill-open { color: var(--accent); }
+.pill-active { color: var(--stamp); }
+.pill-complete { color: var(--muted); }
+
+.book { margin-top: 2rem; }
+.book-head { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; align-items: baseline; }
+.turn { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+.members { list-style: none; margin: 1.1rem 0 0; padding: 0; }
+
+.members li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.members li.is-turn { background: color-mix(in srgb, var(--accent) 9%, transparent); border-radius: 6px; }
+.members li.is-me .who { font-weight: 700; }
+
+.pos { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.who { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem; }
+.who em { font-family: inherit; font-style: italic; color: var(--muted); font-size: 0.85rem; }
+.status { font-size: 0.85rem; color: var(--muted); }
+
+.stamp {
+  color: var(--stamp);
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  padding: 0.05rem 0.4rem;
+  font: 700 0.74rem/1.5 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  transform: rotate(-3deg);
+  display: inline-block;
+}
+.owing { color: var(--owing); font-style: italic; }
+
+.actions {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+button.primary {
+  font: 600 0.95rem/1 ui-sans-serif, system-ui, sans-serif;
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.8rem 1.15rem;
+  cursor: pointer;
+}
+button.primary:hover { filter: brightness(1.08); }
+button.primary:disabled { opacity: 0.55; cursor: progress; }
+
+.me, .done { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+.status-line { margin: 1.1rem 0 0; min-height: 1.4rem; font-size: 0.92rem; }
+.status-line.working { color: var(--muted); font-style: italic; }
+.status-line.ok { color: var(--stamp); }
+.status-line.bad { color: var(--bad); }
+.status-line a { color: inherit; }
+
+footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+footer a {
+  color: var(--muted);
+  font: 0.85rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule);
+}
+footer a:hover { color: var(--ink); }
+.fine { color: var(--muted); font-size: 0.82rem; margin: 0.6rem 0 0; }
+
+.fatal { padding: 2rem 0; }
+.fatal h1 { font-size: 1.4rem; }
+.fatal p { color: var(--muted); }
