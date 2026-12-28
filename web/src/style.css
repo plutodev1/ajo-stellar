@@ -133,6 +133,55 @@ button.primary:disabled { opacity: 0.55; cursor: progress; }
 .status-line.bad { color: var(--bad); }
 .status-line a { color: inherit; }
 
+/* --- circle chat --- */
+
+.chat { margin-top: 2.75rem; padding-top: 1.5rem; border-top: 2px solid var(--rule); }
+
+.messages { list-style: none; margin: 1.1rem 0 1.25rem; padding: 0; }
+
+.messages li { padding: 0.7rem 0 0.8rem; border-bottom: 1px solid var(--rule); }
+.messages li.is-me .who { font-weight: 700; }
+.messages li.empty-chat { border-bottom: 0; padding: 0.4rem 0; }
+
+.said-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-bottom: 0.25rem;
+}
+
+.when { color: var(--muted); font-size: 0.78rem; margin-left: auto; }
+
+.said { margin: 0; font-size: 0.98rem; overflow-wrap: anywhere; }
+
+.said-tx {
+  display: inline-block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font: 0.75rem/1.4 ui-sans-serif, system-ui, sans-serif;
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule);
+}
+.said-tx:hover { color: var(--ink); }
+
+.say-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.say-row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font: 0.95rem/1.4 inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0.75rem 0.85rem;
+}
+.say-row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.say-row input::placeholder { color: var(--muted); }
+
+.chat .fine { margin-top: 0.9rem; }
+
 footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
 footer a {
   color: var(--muted);

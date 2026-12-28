@@ -87,12 +87,32 @@ async function submit(signer, operation, label) {
 
 async function fund(name) {
   const kp = Keypair.random();
-  const res = await fetch(`https://friendbot.stellar.org?addr=${kp.publicKey()}`);
-  if (!res.ok && res.status !== 400) {
-    throw new Error(`friendbot could not fund ${name}: ${res.status}`);
+
+  // Friendbot is a free public faucet and drops requests when it is busy.
+  let funded = false;
+  for (let i = 0; i < 5 && !funded; i++) {
+    try {
+      const res = await fetch(`https://friendbot.stellar.org?addr=${kp.publicKey()}`);
+      funded = res.ok || res.status === 400; // 400 = already funded
+    } catch {
+      /* network blip — try again */
+    }
+    if (!funded) await new Promise((r) => setTimeout(r, 2000));
   }
-  log(`  ${name.padEnd(8)} ${kp.publicKey()}`);
-  return kp;
+  if (!funded) throw new Error(`friendbot could not fund ${name} after 5 attempts`);
+
+  // Friendbot returns before the RPC node has the new account, so wait for it to
+  // actually show up rather than racing the next call.
+  for (let i = 0; i < 20; i++) {
+    try {
+      await server.getAccount(kp.publicKey());
+      log(`  ${name.padEnd(8)} ${kp.publicKey()}`);
+      return kp;
+    } catch {
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+  throw new Error(`${name} was funded but never appeared on the RPC node`);
 }
 
 async function call(signer, contractId, method, ...args) {
@@ -156,6 +176,23 @@ async function main() {
   }
   const paid = await call(admin, contractId, "payout");
   log(`  pot went to ${scValToNative(paid.returnValue)}`);
+
+  head("7/7  Seed the circle chat");
+  // Chat is member-only and enforced on-chain, so these have to come from the
+  // members themselves. Round 2 is open and unfunded, which is exactly when a real
+  // circle starts chasing each other.
+  const chat = [
+    [ada, "Thank you all 🙏 school fees are sorted. I'll still pay my own every round."],
+    [bola, "Collected cleanly, no wahala. Round 2 is open — I'm next."],
+    [chidi, "Paying mine tonight when I get home."],
+  ];
+  for (const [kp, text] of chat) {
+    await submit(
+      kp,
+      new Contract(contractId).call("say", addr(kp.publicKey()), nativeToScVal(text, { type: "string" })),
+      "say",
+    );
+  }
 
   // --- write the results out ------------------------------------------------
 

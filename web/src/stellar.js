@@ -23,6 +23,86 @@ const contract = new Contract(CONTRACT_ID);
 
 export const addr = (a) => nativeToScVal(a, { type: "address" });
 export const u32 = (n) => nativeToScVal(n, { type: "u32" });
+export const str = (s) => nativeToScVal(s, { type: "string" });
+
+/// soroban-rpc will not scan more than 10,000 ledgers in one `getEvents` call, and
+/// — the part that bites — it answers an over-wide range with an empty result
+/// rather than an error. Staying under the cap is therefore not an optimisation;
+/// it is the difference between reading the chat and silently showing none.
+const MAX_EVENT_SPAN = 9_500;
+
+/// How far back to look in total. The node keeps about a week of events; there is
+/// no point asking for more than it has.
+const MAX_WINDOWS = 16;
+
+/// Read circle chat.
+///
+/// Messages are contract events, not contract state — there is no `get_messages`
+/// to call, and nothing is stored on the ledger. The cost is that history only
+/// lasts as long as the network retains events (about a week on testnet), and that
+/// reading it means walking backwards a window at a time.
+export async function readMessages({ limit = 200 } = {}) {
+  const [{ sequence }, health] = await Promise.all([
+    server.getLatestLedger(),
+    server.getHealth().catch(() => null),
+  ]);
+  const oldest = Math.max(1, health?.oldestLedger ?? sequence - MAX_EVENT_SPAN);
+
+  // Build the ranges newest-first so the most recent chat arrives first.
+  const ranges = [];
+  for (let end = sequence; end > oldest && ranges.length < MAX_WINDOWS; end -= MAX_EVENT_SPAN) {
+    ranges.push(Math.max(oldest, end - MAX_EVENT_SPAN));
+  }
+
+  const pages = await Promise.all(
+    ranges.map((startLedger) =>
+      server
+        .getEvents({
+          startLedger,
+          filters: [
+            {
+              type: "contract",
+              contractIds: [CONTRACT_ID],
+              // Topic 0 is the event name; topic 1 is the member who spoke.
+              topics: [[str_symbol("message"), "*"]],
+            },
+          ],
+          limit,
+        })
+        .then((r) => r.events)
+        .catch(() => []),
+    ),
+  );
+
+  const seen = new Set();
+  return pages
+    .flat()
+    .filter((e) => e.inSuccessfulContractCall !== false)
+    .filter((e) => (seen.has(e.id) ? false : seen.add(e.id)))
+    .map(decodeMessage)
+    .filter(Boolean)
+    .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
+}
+
+function str_symbol(name) {
+  return nativeToScVal(name, { type: "symbol" }).toXDR("base64");
+}
+
+function decodeMessage(event) {
+  try {
+    const body = scValToNative(event.value) ?? {};
+    return {
+      member: scValToNative(event.topic[1]),
+      round: Number(body.round ?? 0),
+      text: String(body.text ?? ""),
+      at: event.ledgerClosedAt ? new Date(event.ledgerClosedAt) : null,
+      txHash: event.txHash,
+    };
+  } catch {
+    // One malformed event should not take the whole conversation down.
+    return null;
+  }
+}
 
 /// Read contract state by simulating a call. Nothing is signed or submitted.
 export async function view(method, ...args) {

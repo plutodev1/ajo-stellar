@@ -1,5 +1,5 @@
 import "./style.css";
-import { addr, connectedAddress, invoke, u32, view } from "./stellar.js";
+import { addr, connectedAddress, invoke, readMessages, str, u32, view } from "./stellar.js";
 import { ASSET_CODE, CONTRACT_ID, DECIMALS, EXPLORER } from "./config.js";
 
 const app = document.querySelector("#app");
@@ -44,10 +44,16 @@ async function load() {
     );
   }
 
-  render(circle, members, paid);
+  // Reading chat means walking back through a week of ledgers a window at a time,
+  // which is far slower than reading state. Put the book on screen first and let
+  // the conversation arrive after; if it never does, the book is still there.
+  render(circle, members, paid, undefined);
+
+  const messages = await readMessages().catch(() => null);
+  render(circle, members, paid, messages);
 }
 
-function render(circle, members, paid) {
+function render(circle, members, paid, messages) {
   const state = stateName(circle.state);
   const pot = BigInt(circle.contribution) * BigInt(members.length);
   const recipient = state === "Active" ? members[circle.round - 1] : null;
@@ -131,6 +137,8 @@ function render(circle, members, paid) {
       }
     </section>
 
+    ${chatPanel(messages, members, paid, state, isMember)}
+
     <p class="status-line" id="msg"></p>
 
     <footer>
@@ -147,6 +155,79 @@ function render(circle, members, paid) {
   app.querySelectorAll("button[data-act]").forEach((b) =>
     b.addEventListener("click", () => act(b.dataset.act, b)),
   );
+
+  const say = app.querySelector("#say");
+  if (say) {
+    const send = app.querySelector('button[data-act="say"]');
+    say.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send?.click();
+      }
+    });
+  }
+}
+
+/// The circle's own channel.
+///
+/// Not a generic chat box bolted on the side: an ajo runs on members knowing and
+/// chasing each other, so every message carries whether that person has actually
+/// paid the open round. The social pressure *is* the mechanism.
+function chatPanel(messages, members, paid, state, isMember) {
+  if (messages === undefined) {
+    return `<section class="chat"><h2>Circle chat</h2>
+      <p class="empty">Reading the conversation off the ledger…</p></section>`;
+  }
+  if (messages === null) {
+    return `<section class="chat"><h2>Circle chat</h2>
+      <p class="empty">Couldn't load the conversation just now.</p></section>`;
+  }
+
+  const body = messages.length
+    ? messages
+        .map((m) => {
+          const inCircle = members.includes(m.member);
+          const owing = state === "Active" && inCircle && !paid[m.member];
+          return `<li class="${m.member === me ? "is-me" : ""}">
+            <div class="said-by">
+              <span class="who">${short(m.member)}${m.member === me ? ' <em>you</em>' : ""}</span>
+              ${
+                state === "Active" && inCircle
+                  ? `<span class="${owing ? "owing" : "stamp"}">${owing ? "owing" : "PAID ✓"}</span>`
+                  : ""
+              }
+              <span class="when">${m.at ? m.at.toLocaleString() : ""}</span>
+            </div>
+            <p class="said">${escape(m.text)}</p>
+            ${m.txHash ? `<a class="said-tx" href="${EXPLORER}/tx/${m.txHash}" target="_blank" rel="noreferrer">on chain ↗</a>` : ""}
+          </li>`;
+        })
+        .join("")
+    : `<li class="empty-chat"><p class="empty">Nothing said yet.</p></li>`;
+
+  return `
+    <section class="chat">
+      <div class="book-head">
+        <h2>Circle chat</h2>
+        <p class="turn">Members only — enforced by the contract, not by a moderator</p>
+      </div>
+      <ul class="messages">${body}</ul>
+      ${
+        isMember
+          ? `<div class="say-row">
+              <input id="say" type="text" maxlength="280" placeholder="Say something to your circle…" />
+              <button data-act="say" class="primary">Send</button>
+            </div>`
+          : `<p class="fine">${me ? "Only members of this circle can post." : "Connect a wallet to join the conversation."}</p>`
+      }
+      <p class="fine">
+        Messages are contract events, so each one is a signed transaction from the
+        member who sent it and nobody can post as someone else. Nothing is stored on
+        the ledger, which means history lasts only as long as the network keeps
+        events — about a week on testnet.
+      </p>
+    </section>
+  `;
 }
 
 const ACTIONS = {
@@ -154,6 +235,17 @@ const ACTIONS = {
   join: { run: () => invoke("join", addr(me)), busy: "Signing you into the book…" },
   contribute: { run: () => invoke("contribute", addr(me)), busy: "Sending your contribution…" },
   payout: { run: () => invoke("payout"), busy: "Releasing the pot…" },
+  say: {
+    busy: "Signing your message…",
+    run: async () => {
+      const input = document.querySelector("#say");
+      const text = input.value.trim();
+      if (!text) throw new Error("Type something first.");
+      const res = await invoke("say", addr(me), str(text));
+      input.value = "";
+      return res;
+    },
+  },
 };
 
 async function act(name, button) {

@@ -1,8 +1,11 @@
 #![cfg(test)]
 
+// The contract itself is `no_std`; the tests are not, so they can build strings.
+extern crate std;
+
 use super::*;
 use soroban_sdk::{
-    testutils::Address as _,
+    testutils::{Address as _, Events as _},
     token::{StellarAssetClient, TokenClient},
     vec, Address, Env, String,
 };
@@ -280,6 +283,90 @@ fn rejects_nonsense_setup() {
         huge.try_initialize(&admin, &token, &name, &CONTRIBUTION, &(MAX_MEMBERS + 1)),
         Err(Ok(Error::InvalidSize))
     );
+}
+
+// --- circle chat ----------------------------------------------------------
+
+#[test]
+fn members_can_talk_to_their_circle() {
+    let f = Fixture::new(3);
+    let a = f.member();
+
+    f.client.say(&a, &String::from_str(&f.env, "I'll pay on Friday"));
+
+    // `events().all()` reports the most recent invocation, so this is the one
+    // event `say` produced — the message itself, and nothing else.
+    let emitted = f.env.events().all().filter_by_contract(&f.client.address);
+    assert_eq!(emitted.events().len(), 1, "say should emit exactly one event");
+
+    // The message is emitted as an event, not stored, so the circle's own state is
+    // untouched by chatter.
+    assert_eq!(f.client.circle().round, 0);
+}
+
+#[test]
+fn you_can_talk_before_the_circle_starts() {
+    // Agreeing the amount and the order is exactly the conversation that happens
+    // before anyone pays anything.
+    let f = Fixture::new(3);
+    let a = f.member();
+    f.client.say(&a, &String::from_str(&f.env, "are we agreed on 100 each?"));
+}
+
+#[test]
+fn outsiders_cannot_talk_to_the_circle() {
+    let f = Fixture::new(3);
+    f.member();
+    let stranger = Address::generate(&f.env);
+    assert_eq!(
+        f.client
+            .try_say(&stranger, &String::from_str(&f.env, "let me in")),
+        Err(Ok(Error::NotMember)),
+        "chat membership must be the same membership that controls the money"
+    );
+}
+
+#[test]
+fn messages_must_say_something() {
+    let f = Fixture::new(3);
+    let a = f.member();
+    assert_eq!(
+        f.client.try_say(&a, &String::from_str(&f.env, "")),
+        Err(Ok(Error::InvalidMessage))
+    );
+}
+
+#[test]
+fn messages_have_a_length_limit() {
+    let f = Fixture::new(3);
+    let a = f.member();
+
+    let at_limit: std::string::String = "x".repeat(MAX_MESSAGE_LEN as usize);
+    f.client.say(&a, &String::from_str(&f.env, &at_limit));
+
+    let too_long: std::string::String = "x".repeat(MAX_MESSAGE_LEN as usize + 1);
+    assert_eq!(
+        f.client.try_say(&a, &String::from_str(&f.env, &too_long)),
+        Err(Ok(Error::InvalidMessage))
+    );
+}
+
+#[test]
+fn talking_does_not_excuse_paying() {
+    // Guard against chat ever being mistaken for a contribution.
+    let f = Fixture::new(2);
+    let a = f.member();
+    let b = f.member();
+    f.client.start();
+
+    f.client.say(&a, &String::from_str(&f.env, "I have paid, I promise"));
+    assert!(!f.client.has_contributed(&1, &a));
+    assert_eq!(f.client.funded_count(&1), 0);
+    assert_eq!(f.client.try_payout(), Err(Ok(Error::RoundNotFunded)));
+
+    f.client.contribute(&a);
+    f.client.contribute(&b);
+    assert_eq!(f.client.payout(), a);
 }
 
 #[test]

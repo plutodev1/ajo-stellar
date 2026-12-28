@@ -44,7 +44,11 @@ pub enum Error {
     TooFewMembers = 10,
     InvalidContribution = 11,
     InvalidSize = 12,
+    InvalidMessage = 13,
 }
+
+/// Longest message a member can post to the circle.
+const MAX_MESSAGE_LEN: u32 = 280;
 
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -117,6 +121,18 @@ pub struct PaidOut {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Completed {
     pub rounds: u32,
+}
+
+/// A member talking to their circle. See [`AjoCircle::say`].
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Message {
+    #[topic]
+    pub member: Address,
+    /// Which round the circle was on when this was said, so a reader can line
+    /// messages up against what was happening at the time.
+    pub round: u32,
+    pub text: String,
 }
 
 #[contracttype]
@@ -335,6 +351,37 @@ impl AjoCircle {
             .extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
 
         Ok(recipient)
+    }
+
+    /// Say something to the circle.
+    ///
+    /// An ajo is held together by people knowing each other and chasing each other —
+    /// the keeper's real job is as much social as financial. So the circle gets its
+    /// own channel, and membership in it is the same membership that controls the
+    /// money: only an address in the payout order can post, enforced here rather
+    /// than by a moderator.
+    ///
+    /// Messages are emitted as events rather than stored. Nothing here reads them
+    /// back, and nothing depends on them, so a circle's finances are unaffected by
+    /// how much its members talk. The trade-off is that history lives as long as the
+    /// network keeps events — see the README.
+    pub fn say(env: Env, member: Address, text: String) -> Result<(), Error> {
+        member.require_auth();
+        let circle = Self::load(&env)?;
+        if !Self::members_raw(&env).contains(&member) {
+            return Err(Error::NotMember);
+        }
+        if text.len() == 0 || text.len() > MAX_MESSAGE_LEN {
+            return Err(Error::InvalidMessage);
+        }
+
+        Message {
+            member,
+            round: circle.round,
+            text,
+        }
+        .publish(&env);
+        Ok(())
     }
 
     // --- views -------------------------------------------------------------
